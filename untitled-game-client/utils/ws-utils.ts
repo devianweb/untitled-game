@@ -6,7 +6,7 @@ import { PositionMessage, AuthoritativeMessage } from "../types";
 export function handlePositionUpdate(
   json: PositionMessage,
   players: Map<string, Player>,
-  scene: THREE.Scene
+  scene: THREE.Scene,
 ): void {
   if (!players.has(json.userId)) {
     const newPlayer = new Player({
@@ -16,7 +16,7 @@ export function handlePositionUpdate(
     scene.add(newPlayer.mesh);
   }
 
-  console.log(json);
+  // console.log(json);
   const player = players.get(json.userId)!;
   player.position.x = json.payload.position.x;
   player.position.y = json.payload.position.y;
@@ -28,7 +28,7 @@ export function handleAuthoritativeUpdate(
   json: AuthoritativeMessage,
   players: Map<string, Player>,
   scene: THREE.Scene,
-  clientId: string
+  clientId: string,
 ): void {
   if (!players.has(json.userId)) {
     const newPlayer = new Player({
