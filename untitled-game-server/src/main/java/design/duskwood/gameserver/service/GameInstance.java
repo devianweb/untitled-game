@@ -58,7 +58,9 @@ public class GameInstance implements Runnable {
         }
 
         updateGame();
-        ifMovingSendPositionUpdates();
+        if (tick % 3 == 0) {
+          ifMovingSendPositionUpdates();
+        }
         serverAuthoritativeTick(tick);
         gameStateLogging(tick);
         dt -= timeStep;
