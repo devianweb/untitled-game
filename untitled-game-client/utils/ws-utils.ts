@@ -18,10 +18,12 @@ export function handlePositionUpdate(
 
   // console.log(json);
   const player = players.get(json.userId)!;
-  player.position.x = json.payload.position.x;
-  player.position.y = json.payload.position.y;
-  player.velocity.x = json.payload.velocity.x;
-  player.velocity.y = json.payload.velocity.y;
+  player.pushPositionSnapshot(
+    json.payload.position.x,
+    json.payload.position.y,
+    json.payload.velocity.x,
+    json.payload.velocity.y,
+  );
 }
 
 export function handleAuthoritativeUpdate(
@@ -48,10 +50,12 @@ export function handleAuthoritativeUpdate(
   Object.entries(json.payload.players).forEach(([userId, serverState]) => {
     const player = players.get(userId);
     if (player && userId !== clientId) {
-      player.position.x = serverState.position.x;
-      player.position.y = serverState.position.y;
-      player.velocity.x = serverState.velocity.x;
-      player.velocity.y = serverState.velocity.y;
+      player.pushPositionSnapshot(
+        serverState.position.x,
+        serverState.position.y,
+        serverState.velocity.x,
+        serverState.velocity.y,
+      );
     }
 
     if (player && userId === clientId) {

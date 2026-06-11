@@ -134,9 +134,20 @@ export default class Game {
     this.lastRender = timestamp;
     // Rate of 20 gives ~0.28 at 60fps, but stays consistent at any frame rate
     const lerpFactor = 1 - Math.exp(-20 * deltaTime);
+    // Render 100ms behind real-time so there are always two snapshots to interpolate between
+    const renderTime = performance.now() - 100;
 
     this.players.forEach((p) => {
-      p.mesh.position.lerp(p.position, lerpFactor);
+      if (p.controls === null) {
+        // Remote player: interpolate between buffered position snapshots
+        const interpolated = p.getInterpolatedPosition(renderTime);
+        if (interpolated) {
+          p.mesh.position.lerp(interpolated, lerpFactor);
+        }
+      } else {
+        // Local player: lerp mesh toward client-predicted position
+        p.mesh.position.lerp(p.position, lerpFactor);
+      }
     });
 
     this.renderer.render(this.scene, this.camera.camera);

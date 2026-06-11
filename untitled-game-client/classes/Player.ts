@@ -13,6 +13,12 @@ export default class Player {
 
   mesh: THREE.Mesh;
   controls: Controls | null;
+  positionBuffer: Array<{
+    position: THREE.Vector3;
+    velocity: THREE.Vector3;
+    t: number;
+  }> = [];
+  private readonly BUFFER_SIZE = 20;
 
   constructor({
     materialColor = 0x00ff00,
@@ -30,19 +36,19 @@ export default class Player {
     player: {
       position: { x: number; y: number };
       velocity: { x: number; y: number };
-    }
+    },
   ): void => {
     if (!this.controls) return;
 
     const serverPos = new THREE.Vector3(
       player.position.x,
       player.position.y,
-      0
+      0,
     );
     const serverVel = new THREE.Vector3(
       player.velocity.x,
       player.velocity.y,
-      0
+      0,
     );
 
     for (let i = 0; i < this.controls.history.length; i++) {
@@ -52,7 +58,7 @@ export default class Player {
         const { newPosition, newVelocity } = this.calculateNewPosition(
           serverPos,
           serverVel,
-          inputs
+          inputs,
         );
         serverPos.copy(newPosition);
         serverVel.copy(newVelocity);
@@ -62,7 +68,7 @@ export default class Player {
     this.velocity.copy(serverVel);
 
     this.controls.history = this.controls.history.filter(
-      (h) => h.seqId > serverSeqId
+      (h) => h.seqId > serverSeqId,
     );
   };
 
@@ -72,7 +78,7 @@ export default class Player {
     const { newPosition, newVelocity } = this.calculateNewPosition(
       this.position,
       this.velocity,
-      this.controls.inputs
+      this.controls.inputs,
     );
 
     this.position.copy(newPosition);
@@ -82,7 +88,7 @@ export default class Player {
   calculateNewPosition = (
     currentPosition: THREE.Vector3,
     currentVelocity: THREE.Vector3,
-    inputs: ControlInputs
+    inputs: ControlInputs,
   ): { newPosition: THREE.Vector3; newVelocity: THREE.Vector3 } => {
     const tempPos = currentPosition.clone();
     const tempVel = currentVelocity.clone();
@@ -91,7 +97,7 @@ export default class Player {
     const dir = new THREE.Vector3(
       (inputs.right ? 1 : 0) - (inputs.left ? 1 : 0),
       (inputs.up ? 1 : 0) - (inputs.down ? 1 : 0),
-      0
+      0,
     );
 
     // Apply acceleration along normalized direction
@@ -120,5 +126,50 @@ export default class Player {
     tempPos.add(tempVel);
 
     return { newPosition: tempPos, newVelocity: tempVel };
+  };
+
+  pushPositionSnapshot = (
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+  ): void => {
+    this.positionBuffer.push({
+      position: new THREE.Vector3(x, y, 0),
+      velocity: new THREE.Vector3(vx, vy, 0),
+      t: performance.now(),
+    });
+    if (this.positionBuffer.length > this.BUFFER_SIZE) {
+      this.positionBuffer.shift();
+    }
+  };
+
+  getInterpolatedPosition = (targetTime: number): THREE.Vector3 | null => {
+    const buf = this.positionBuffer;
+    if (buf.length === 0) return null;
+    if (buf.length === 1) return buf[0].position.clone();
+
+    // Before the oldest snapshot — return oldest
+    if (targetTime <= buf[0].t) return buf[0].position.clone();
+
+    // After the newest snapshot — extrapolate using last known velocity
+    // Velocity is in units/tick at 60Hz, so multiply by dt_seconds * 60
+    const last = buf[buf.length - 1];
+    if (targetTime >= last.t) {
+      const dt = (targetTime - last.t) / 1000;
+      return last.position.clone().addScaledVector(last.velocity, dt * 60);
+    }
+
+    // Find the two snapshots that bracket targetTime and interpolate
+    for (let i = buf.length - 1; i > 0; i--) {
+      const older = buf[i - 1];
+      const newer = buf[i];
+      if (older.t <= targetTime && targetTime < newer.t) {
+        const alpha = (targetTime - older.t) / (newer.t - older.t);
+        return older.position.clone().lerp(newer.position, alpha);
+      }
+    }
+
+    return buf[0].position.clone();
   };
 }
