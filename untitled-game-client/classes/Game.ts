@@ -145,8 +145,11 @@ export default class Game {
           p.mesh.position.lerp(interpolated, lerpFactor);
         }
       } else {
-        // Local player: lerp mesh toward client-predicted position
-        p.mesh.position.lerp(p.position, lerpFactor);
+        // Decay the reconciliation offset so small corrections blend out smoothly
+        p.reconciliationOffset.multiplyScalar(Math.exp(-15 * deltaTime));
+        // Visual target = corrected position + remaining offset (starts at old pos, fades to new)
+        const visualTarget = p.position.clone().add(p.reconciliationOffset);
+        p.mesh.position.lerp(visualTarget, lerpFactor);
       }
     });
 

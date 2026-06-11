@@ -18,7 +18,9 @@ export default class Player {
     velocity: THREE.Vector3;
     t: number;
   }> = [];
+  reconciliationOffset: THREE.Vector3 = new THREE.Vector3();
   private readonly BUFFER_SIZE = 20;
+  private readonly RECONCILE_SNAP_THRESHOLD = 0.5;
 
   constructor({
     materialColor = 0x00ff00,
@@ -64,6 +66,16 @@ export default class Player {
         serverVel.copy(newVelocity);
       }
     }
+    const error = serverPos.distanceTo(this.position);
+    if (error > 0 && error < this.RECONCILE_SNAP_THRESHOLD) {
+      // Small correction: store the visual offset so the mesh doesn't snap.
+      // The render loop will decay this toward zero over time.
+      this.reconciliationOffset.copy(this.position).sub(serverPos);
+    } else {
+      // Large error or exact match: snap immediately and clear any pending offset.
+      this.reconciliationOffset.set(0, 0, 0);
+    }
+
     this.position.copy(serverPos);
     this.velocity.copy(serverVel);
 
