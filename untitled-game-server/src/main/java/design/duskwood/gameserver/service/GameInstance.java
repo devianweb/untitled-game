@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.locks.LockSupport;
 
 @Data
 @RequiredArgsConstructor
@@ -63,6 +64,13 @@ public class GameInstance implements Runnable {
         dt -= timeStep;
         lastUpdate += timeStep;
         tick++;
+      }
+
+      // Sleep until the next tick to avoid busy-spinning and burning CPU
+      var nextTickAt = lastUpdate + timeStep;
+      var sleepNanos = nextTickAt - System.nanoTime();
+      if (sleepNanos > 0) {
+        LockSupport.parkNanos(sleepNanos);
       }
     }
   }
