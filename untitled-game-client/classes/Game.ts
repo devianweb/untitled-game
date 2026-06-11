@@ -23,6 +23,7 @@ export default class Game {
   mouse: Mouse;
   camera: Camera;
   lastUpdate = performance.now();
+  lastRender = performance.now();
   timestep = 1000 / 60;
 
   // networking
@@ -36,7 +37,7 @@ export default class Game {
   // coordinates
   coordinates = document.getElementById("coordinates") as HTMLDivElement;
   mouseCoordinates = document.getElementById(
-    "mouse-coordinates"
+    "mouse-coordinates",
   ) as HTMLDivElement;
 
   //status
@@ -50,7 +51,7 @@ export default class Game {
     players: Map<string, Player>,
     controls: Controls,
     mouse: Mouse,
-    camera: Camera
+    camera: Camera,
   ) {
     this.renderer = renderer;
     this.scene = scene;
@@ -90,7 +91,7 @@ export default class Game {
             json,
             this.players,
             this.scene,
-            this.userId
+            this.userId,
           );
         }
       });
@@ -110,10 +111,10 @@ export default class Game {
       }
 
       this.coordinates.textContent = `${this.player1.position.x.toFixed(
-        2
+        2,
       )}, ${this.player1.position.y.toFixed(2)}`;
       this.mouseCoordinates.textContent = `${this.mouse.worldPoint.x.toFixed(
-        2
+        2,
       )}, ${this.mouse.worldPoint.y.toFixed(2)}`;
 
       this.tick++;
@@ -128,9 +129,14 @@ export default class Game {
     requestAnimationFrame(this.gameLoop);
   };
 
-  renderLoop = () => {
+  renderLoop = (timestamp: number) => {
+    const deltaTime = (timestamp - this.lastRender) / 1000;
+    this.lastRender = timestamp;
+    // Rate of 20 gives ~0.28 at 60fps, but stays consistent at any frame rate
+    const lerpFactor = 1 - Math.exp(-20 * deltaTime);
+
     this.players.forEach((p) => {
-      p.mesh.position.lerp(p.position, 0.3);
+      p.mesh.position.lerp(p.position, lerpFactor);
     });
 
     this.renderer.render(this.scene, this.camera.camera);
@@ -179,12 +185,12 @@ export default class Game {
 
     geometry.setAttribute(
       "position",
-      new THREE.Float32BufferAttribute(vertices, 3)
+      new THREE.Float32BufferAttribute(vertices, 3),
     );
 
     const particles = new THREE.Points(
       geometry,
-      new THREE.PointsMaterial({ color: 0x888888 })
+      new THREE.PointsMaterial({ color: 0x888888 }),
     );
     this.scene.add(particles);
   };
@@ -193,7 +199,7 @@ export default class Game {
     // WebSockets
     // Connect to the WebSocket server
     const ws = new WebSocket(
-      `wss://semiglazed-too-kimberlie.ngrok-free.dev/ws/games/${gameId}?userId=${this.userId}`
+      `wss://semiglazed-too-kimberlie.ngrok-free.dev/ws/games/${gameId}?userId=${this.userId}`,
     );
 
     ws.onopen = () => {
@@ -228,13 +234,13 @@ export default class Game {
 
   private updateWebsocketStatusText = (
     message: string,
-    color: "green" | "red" | "yellow"
+    color: "green" | "red" | "yellow",
   ) => {
     this.status.textContent = message;
     this.status.classList.remove(
       "text-green-500",
       "text-red-500",
-      "text-yellow-500"
+      "text-yellow-500",
     );
     this.status.classList.add(`text-${color}-500`);
   };
