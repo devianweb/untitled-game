@@ -77,8 +77,10 @@ export default class Game {
   gameLoop = () => {
     const now = performance.now();
     let dt = now - this.lastUpdate;
+    const MAX_UPDATES = 5;
+    let updates = 0;
 
-    while (dt >= this.timestep) {
+    while (dt >= this.timestep && updates < MAX_UPDATES) {
       // console.log(json);
       this.messages.forEach((json) => {
         if (json.type === "POSITION") {
@@ -101,6 +103,7 @@ export default class Game {
 
       dt -= this.timestep;
       this.lastUpdate += this.timestep;
+      updates++;
       if (this.tick % 600 === 0) {
         console.log(this.players);
         console.log(this.camera);
@@ -114,6 +117,12 @@ export default class Game {
       )}, ${this.mouse.worldPoint.y.toFixed(2)}`;
 
       this.tick++;
+    }
+
+    // If the cap was hit, reset lastUpdate to now to discard the accumulated
+    // debt and avoid a catch-up spiral on the next frame.
+    if (updates === MAX_UPDATES) {
+      this.lastUpdate = performance.now();
     }
 
     requestAnimationFrame(this.gameLoop);
