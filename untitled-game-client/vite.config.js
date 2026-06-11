@@ -2,6 +2,6 @@ import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig(({ mode }) => ({
-  base: mode === "production" ? "/untitled-game-client/" : "/",
+  base: mode === "production" ? "/untitled-game/" : "/",
   plugins: [tailwindcss()],
 }));
